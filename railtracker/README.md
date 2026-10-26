@@ -3,7 +3,7 @@
 ## estudiante
 | Nombre | Usuario Git | Partes principales en las que ha trabajado |
 |--------|-------------|--------------------------------------------|
-| Marcos Arroyo González de la Aleja | `<usuario-git>` | Todo el proyecto (trabajo individual): modelo, servicio, API REST, vistas Thymeleaf, configuración, formulario de alta y documentación |
+| Marcos Arroyo González de la Aleja | `<MarcosArroyo04>` | Todo el proyecto (trabajo individual): modelo, servicio, API REST, vistas Thymeleaf, configuración, formulario de alta y documentación |
 
 ## Temática
 RailTracker centraliza la información sobre la circulación de trenes en la red ferroviaria: dónde va cada tren, cuándo llegará y si acumula retraso. Está pensada para pasajeros que necesitan planificar transbordos y llegadas, y para aficionados al ferrocarril. Su eslogan: *Todos los trenes, en tiempo real*.
