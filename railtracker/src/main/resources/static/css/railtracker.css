@@ -1,0 +1,284 @@
+/*
+ * railtracker.css — Estilo inspirado en los paneles de salidas de las
+ * estaciones: fondo oscuro, horas en ámbar y un color por estado del tren.
+ */
+:root {
+    --fondo: #0d1117;
+    --superficie: #161b22;
+    --borde: #2d333b;
+    --texto: #e6edf3;
+    --texto-suave: #8b949e;
+    --acento: #22b8f0;
+    --ambar: #f5b041;
+    --puntual: #2ea043;
+    --leve: #d29922;
+    --grave: #f85149;
+    --detenido: #a371f7;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+}
+
+a {
+    color: var(--acento);
+}
+
+.cabecera {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    background: var(--superficie);
+    border-bottom: 2px solid var(--acento);
+}
+
+.logo {
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.red {
+    color: var(--texto-suave);
+}
+
+.contenedor {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+/* Barra de filtros */
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.filtros a {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    color: var(--texto);
+    text-decoration: none;
+}
+
+.filtros a.activo {
+    background: var(--acento);
+    border-color: var(--acento);
+    color: var(--fondo);
+    font-weight: 600;
+}
+
+.leyenda {
+    color: var(--texto-suave);
+}
+
+.vacio {
+    padding: 2rem;
+    text-align: center;
+    border: 1px dashed var(--borde);
+    color: var(--texto-suave);
+}
+
+/* Panel de circulación */
+.panel {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--superficie);
+}
+
+.panel th,
+.panel td {
+    padding: 0.6rem 0.8rem;
+    text-align: left;
+    border-bottom: 1px solid var(--borde);
+}
+
+.panel th {
+    color: var(--texto-suave);
+    font-weight: 500;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+}
+
+.panel small {
+    display: block;
+    color: var(--texto-suave);
+}
+
+.panel tr.incidencia {
+    background: rgba(248, 81, 73, 0.08);
+}
+
+.hora {
+    font-family: ui-monospace, Consolas, monospace;
+    color: var(--ambar);
+    font-size: 1.1rem;
+}
+
+/* Chips de estado: el código de colores de la aplicación */
+.chip {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--fondo);
+}
+
+.estado-PUNTUAL {
+    background: var(--puntual);
+}
+
+.estado-RETRASO_LEVE {
+    background: var(--leve);
+}
+
+.estado-RETRASO_GRAVE {
+    background: var(--grave);
+}
+
+.estado-DETENIDO {
+    background: var(--detenido);
+}
+
+/* Ficha de detalle */
+.ficha {
+    max-width: 600px;
+    padding: 1.5rem;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+}
+
+.ficha.detenido {
+    border-color: var(--detenido);
+}
+
+.ficha h1 {
+    margin: 0;
+}
+
+.trayecto {
+    margin-top: 0.25rem;
+    color: var(--texto-suave);
+}
+
+.aviso {
+    color: var(--detenido);
+}
+
+.ficha dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.ficha dt {
+    color: var(--texto-suave);
+}
+
+.ficha dd {
+    margin: 0;
+}
+
+.eta {
+    color: var(--ambar);
+    font-weight: 700;
+}
+
+/* Alta de trenes */
+.boton,
+.formulario button {
+    display: inline-block;
+    padding: 0.45rem 1rem;
+    border: none;
+    border-radius: 6px;
+    background: var(--acento);
+    color: var(--fondo);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.formulario {
+    display: grid;
+    gap: 0.8rem;
+    max-width: 500px;
+}
+
+.formulario label {
+    display: grid;
+    gap: 0.25rem;
+    color: var(--texto-suave);
+}
+
+.formulario input {
+    padding: 0.45rem;
+    border: 1px solid var(--borde);
+    border-radius: 4px;
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+}
+
+.formulario .casilla {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.exito {
+    padding: 0.6rem 1rem;
+    border-left: 4px solid var(--puntual);
+    background: rgba(46, 160, 67, 0.12);
+}
+
+.error {
+    padding: 0.6rem 1rem;
+    border-left: 4px solid var(--grave);
+    background: rgba(248, 81, 73, 0.12);
+}
+
+/* Portada */
+.portada h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0;
+}
+
+.eslogan {
+    color: var(--texto-suave);
+    font-size: 1.2rem;
+}
+
+.portada section {
+    margin-top: 2rem;
+}
+
+.portada li {
+    margin: 0.4rem 0;
+}
+
+.portada code {
+    color: var(--ambar);
+}
+
+@media (max-width: 700px) {
+    .panel th:nth-child(4),
+    .panel td:nth-child(4) {
+        display: none;
+    }
+}

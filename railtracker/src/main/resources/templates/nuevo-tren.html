@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--/*
+  nuevo-tren.html — Formulario de alta de un tren.
+  th:object="${tren}" enlaza el formulario con el objeto del Model, y cada
+  th:field="*{atributo}" genera el name, el id y el value del campo a partir
+  de ese atributo. Al enviarlo, Spring rellena un Tren con los setters.
+*/-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${nombreApp} + ' · Nuevo tren'">RailTracker · Nuevo tren</title>
+    <link rel="stylesheet" th:href="@{/css/railtracker.css}" href="../static/css/railtracker.css">
+</head>
+
+<body>
+    <header class="cabecera">
+        <a class="logo" th:href="@{/}" href="../static/index.html" th:text="${nombreApp}">RailTracker</a>
+        <span class="red" th:text="${red}">Red ferroviaria española</span>
+    </header>
+
+    <main class="contenedor">
+        <p><a th:href="@{/trenes}" href="trenes.html">← Volver a la circulación</a></p>
+        <h1>Dar de alta un tren</h1>
+
+        <!--/* Solo aparece si el servidor ha rechazado el envío */-->
+        <p class="error" th:if="${error}" th:text="${error}">Indica la hora de salida y una duración mayor que cero.</p>
+
+        <form class="formulario" th:action="@{/trenes/nuevo}" th:object="${tren}" method="post">
+            <label>Código <input type="text" th:field="*{codigo}" placeholder="AVE 03111" required></label>
+            <label>Operador <input type="text" th:field="*{operador}" placeholder="Renfe" required></label>
+            <label>Tipo de servicio <input type="text" th:field="*{tipo}" placeholder="AVE" required></label>
+            <label>Origen <input type="text" th:field="*{origen}" placeholder="Madrid-Puerta de Atocha" required></label>
+            <label>Destino <input type="text" th:field="*{destino}" placeholder="Badajoz" required></label>
+            <label>Hora de salida <input type="time" th:field="*{horaSalida}" required></label>
+            <label>Duración (min) <input type="number" th:field="*{duracionMinutos}" min="1" required></label>
+            <label>Retraso (min) <input type="number" th:field="*{retrasoMinutos}"></label>
+            <label class="casilla"><input type="checkbox" th:field="*{detenido}"> Detenido en la vía</label>
+            <button type="submit">Dar de alta</button>
+        </form>
+    </main>
+</body>
+
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--/*
+  tren.html — Ficha detallada de un tren. Se llega desde cada fila del panel
+  de circulación (/trenes/{id}).
+*/-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${tren.codigo} + ' · ' + ${nombreApp}">Iryo 06271 · RailTracker</title>
+    <link rel="stylesheet" th:href="@{/css/railtracker.css}" href="../static/css/railtracker.css">
+</head>
+
+<body>
+    <header class="cabecera">
+        <a class="logo" th:href="@{/}" href="../static/index.html" th:text="${nombreApp}">RailTracker</a>
+        <span class="red" th:text="${red}">Red ferroviaria española</span>
+    </header>
+
+    <main class="contenedor">
+        <p><a th:href="@{/trenes}" href="trenes.html">← Volver a la circulación</a></p>
+
+        <article class="ficha" th:classappend="${tren.detenido} ? 'detenido'">
+            <h1 th:text="${tren.codigo}">Iryo 06271</h1>
+            <p class="trayecto" th:text="${tren.origen} + ' → ' + ${tren.destino}">
+                Madrid-Puerta de Atocha → Barcelona-Sants</p>
+            <span class="chip" th:classappend="'estado-' + ${tren.estado}"
+                th:text="${tren.estado.etiqueta}">Retraso grave</span>
+            <p class="aviso" th:if="${tren.detenido}">Tren detenido en plena vía por una incidencia.</p>
+
+            <dl>
+                <dt>Operador</dt>
+                <dd th:text="${tren.operador}">Iryo</dd>
+                <dt>Tipo de servicio</dt>
+                <dd th:text="${tren.tipo}">Alta Velocidad</dd>
+                <dt>Salida programada</dt>
+                <dd th:text="${#temporals.format(tren.horaSalida, 'HH:mm')}">10:30</dd>
+                <dt>Duración del trayecto</dt>
+                <dd th:text="${tren.duracionMinutos} + ' min'">165 min</dd>
+                <dt>Llegada programada</dt>
+                <dd th:text="${#temporals.format(tren.horaLlegadaProgramada, 'HH:mm')}">13:15</dd>
+                <dt>Llegada estimada</dt>
+                <dd class="eta" th:text="${#temporals.format(tren.horaLlegadaEstimada, 'HH:mm')}">13:37</dd>
+                <dt>Retraso acumulado</dt>
+                <dd th:text="${tren.retrasoMinutos} + ' min'">22 min</dd>
+            </dl>
+        </article>
+    </main>
+</body>
+
+</html>

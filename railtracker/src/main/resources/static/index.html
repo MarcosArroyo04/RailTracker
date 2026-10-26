@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  Portada estática de RailTracker. Spring Boot la sirve en "/" sin ningún
+  controlador porque está en static/index.html.
+-->
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RailTracker · Todos los trenes, en tiempo real</title>
+    <link rel="stylesheet" href="/css/railtracker.css">
+</head>
+
+<body>
+    <header class="cabecera">
+        <a class="logo" href="/">RailTracker</a>
+    </header>
+
+    <main class="contenedor portada">
+        <h1>RailTracker</h1>
+        <p class="eslogan">Todos los trenes, en tiempo real</p>
+
+        <section>
+            <h2>Vistas web</h2>
+            <ul>
+                <li><a href="/trenes">Toda la circulación</a></li>
+                <li>Por estado:
+                    <a href="/trenes?estado=PUNTUAL">puntuales</a> ·
+                    <a href="/trenes?estado=RETRASO_LEVE">retraso leve</a> ·
+                    <a href="/trenes?estado=RETRASO_GRAVE">retraso grave</a> ·
+                    <a href="/trenes?estado=DETENIDO">detenidos</a>
+                </li>
+                <li><a href="/trenes/1">Ficha de un tren</a> (<code>/trenes/1</code>)</li>
+                <li><a href="/trenes/9999">Tren inexistente</a> (404)</li>
+                <li><a href="/trenes/nuevo">Dar de alta un tren</a></li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>API REST (JSON)</h2>
+            <ul>
+                <li><a href="/api/trenes"><code>GET /api/trenes</code></a>: todos los trenes</li>
+                <li><a href="/api/trenes?estado=RETRASO_GRAVE"><code>GET /api/trenes?estado=RETRASO_GRAVE</code></a>:
+                    filtrados por estado</li>
+                <li><a href="/api/trenes/1"><code>GET /api/trenes/1</code></a>: un tren</li>
+                <li><a href="/api/trenes/9999"><code>GET /api/trenes/9999</code></a>: tren inexistente (404)</li>
+                <li><a href="/api/trenes/abc"><code>GET /api/trenes/abc</code></a>: id no numérico (400)</li>
+                <li><a href="/api/trenes/estacion?nombre=caceres"><code>GET /api/trenes/estacion?nombre=caceres</code></a>:
+                    salidas y llegadas de una estación</li>
+                <li><a href="/api/trenes/retrasados"><code>GET /api/trenes/retrasados</code></a>:
+                    trenes con 10 min o más de retraso
+                    (<a href="/api/trenes/retrasados?minutos=30"><code>?minutos=30</code></a>)</li>
+            </ul>
+        </section>
+    </main>
+</body>
+
+</html>

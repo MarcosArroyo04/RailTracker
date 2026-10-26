@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!--/*
+  trenes.html — Panel de circulación (listado de trenes con filtro por estado).
+  Es una plantilla natural: abierta directamente en el navegador muestra una
+  fila de ejemplo con datos verosímiles, y Thymeleaf la sustituye en el
+  servidor por los trenes reales. Este comentario no llega al navegador.
+*/-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${nombreApp} + ' · Circulación'">RailTracker · Circulación</title>
+    <link rel="stylesheet" th:href="@{/css/railtracker.css}" href="../static/css/railtracker.css">
+</head>
+
+<body>
+    <header class="cabecera">
+        <a class="logo" th:href="@{/}" href="../static/index.html" th:text="${nombreApp}">RailTracker</a>
+        <span class="red" th:text="${red}">Red ferroviaria española</span>
+    </header>
+
+    <main class="contenedor">
+        <h1 th:text="${estado} ? ${estado.etiqueta} : 'Toda la circulación'">Toda la circulación</h1>
+
+        <!--/* Barra de filtros: un enlace por estado, generado a partir del enum.
+              @{/trenes(estado=${e})} construye /trenes?estado=RETRASO_LEVE */-->
+        <nav class="filtros">
+            <a th:href="@{/trenes}" href="#" th:classappend="${estado == null} ? 'activo'">Todos</a>
+            <a th:each="e : ${estados}" th:href="@{/trenes(estado=${e})}" href="#"
+                th:classappend="${e == estado} ? 'activo'" th:text="${e.etiqueta}">Retraso leve</a>
+        </nav>
+
+        <p class="leyenda">
+            <span th:text="${#lists.size(trenes)} + ' trenes'">10 trenes</span> ·
+            puntual hasta <strong th:text="${margenPuntualidad} + ' min'">5 min</strong> de retraso,
+            retraso grave desde <strong th:text="${umbralRetrasoGrave} + ' min'">15 min</strong>
+        </p>
+
+        <!--/* Mensaje flash: llega tras dar de alta un tren y solo se muestra una vez */-->
+        <p class="exito" th:if="${mensaje}" th:text="${mensaje}">Tren AVE 03111 dado de alta con el id 11.</p>
+        <p><a class="boton" th:href="@{/trenes/nuevo}" href="nuevo-tren.html">+ Dar de alta un tren</a></p>
+
+        <p class="vacio" th:if="${#lists.isEmpty(trenes)}">Ningún tren circula ahora mismo en este estado.</p>
+
+        <table class="panel" th:unless="${#lists.isEmpty(trenes)}">
+            <thead>
+                <tr>
+                    <th>Salida</th>
+                    <th>Tren</th>
+                    <th>Trayecto</th>
+                    <th>Llegada estimada</th>
+                    <th>Retraso</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!--/* Las filas de trenes con incidencias se resaltan con th:classappend */-->
+                <tr th:each="tren : ${trenes}" th:classappend="${tren.estado.name() != 'PUNTUAL'} ? 'incidencia'">
+                    <td class="hora" th:text="${#temporals.format(tren.horaSalida, 'HH:mm')}">10:30</td>
+                    <td>
+                        <a th:href="@{/trenes/{id}(id=${tren.id})}" href="tren.html" th:text="${tren.codigo}">Iryo 06271</a>
+                        <small th:text="${tren.operador}">Iryo</small>
+                    </td>
+                    <td th:text="${tren.origen} + ' → ' + ${tren.destino}">Madrid-Puerta de Atocha → Barcelona-Sants</td>
+                    <td class="hora" th:text="${#temporals.format(tren.horaLlegadaEstimada, 'HH:mm')}">13:37</td>
+                    <td th:text="${#numbers.formatInteger(tren.retrasoMinutos, 1)} + ' min'">22 min</td>
+                    <td><span class="chip" th:classappend="'estado-' + ${tren.estado}"
+                            th:text="${tren.estado.etiqueta}">Retraso grave</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </main>
+</body>
+
+</html>
