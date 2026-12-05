@@ -36,6 +36,8 @@
             <label>Hora de salida <input type="time" th:field="*{horaSalida}" required></label>
             <label>Duración (min) <input type="number" th:field="*{duracionMinutos}" min="1" required></label>
             <label>Retraso (min) <input type="number" th:field="*{retrasoMinutos}"></label>
+            <!--/* Opcional: vacío llega como null (vía sin asignar), no como 0 */-->
+            <label>Vía (opcional) <input type="number" th:field="*{via}" min="1"></label>
             <label class="casilla"><input type="checkbox" th:field="*{detenido}"> Detenido en la vía</label>
             <button type="submit">Dar de alta</button>
         </form>

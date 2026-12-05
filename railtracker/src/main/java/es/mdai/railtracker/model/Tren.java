@@ -1,42 +1,91 @@
 package es.mdai.railtracker.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.LocalTime;
 
 /**
  * Un tren en circulación dentro de la red ferroviaria: la entidad principal de
- * RailTracker.
+ * RailTracker, guardada en la tabla {@code trenes}.
  *
  * <p>
- * Es un POJO sin ninguna anotación de Spring: el modelo describe el dominio
- * ferroviario y no debe depender de la tecnología web. Jackson (JSON) y
- * Thymeleaf (vistas) leen sus datos a través de los getters.
+ * Solo lleva anotaciones de JPA (jakarta.persistence), ninguna de Spring: el
+ * modelo describe el dominio ferroviario y cómo se guarda, pero no depende de
+ * la capa web. Jackson (JSON) y Thymeleaf (vistas) siguen leyendo sus datos a
+ * través de los getters.
+ *
+ * <p>
+ * Las anotaciones van sobre los atributos, así que Hibernate accede por campo:
+ * los getters calculados ({@link #getHoraLlegadaEstimada()}) no generan
+ * columnas.
  */
+@Entity
+@Table(name = "trenes")
 public class Tren {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String codigo; // número comercial, p. ej. "AVE 03063"
-    private String operador; // "Renfe", "Iryo", "Ouigo"...
-    private String tipo; // "AVE", "Alvia", "Media Distancia", "Cercanías"...
+
+    /** Número comercial, p. ej. "AVE 03063". */
+    @Column(nullable = false, length = 30)
+    private String codigo;
+
+    /** "Renfe", "Iryo", "Ouigo"... Texto repetido: en el nivel 4 pasará a ser la entidad Operador. */
+    @Column(nullable = false, length = 40)
+    private String operador;
+
+    /** "AVE", "Alvia", "Media Distancia", "Cercanías"... */
+    @Column(nullable = false, length = 30)
+    private String tipo;
+
+    // Nombres oficiales como "Madrid-Puerta de Atocha" caben de sobra en 80.
+    @Column(nullable = false, length = 80)
     private String origen;
+
+    @Column(nullable = false, length = 80)
     private String destino;
-    private LocalTime horaSalida; // hora de salida según el horario oficial
+
+    /** Hora de salida según el horario oficial: sin ella no se puede calcular la llegada. */
+    @Column(nullable = false)
+    private LocalTime horaSalida;
+
+    /*
+     * Primitivos frente a envoltorios: duración, retraso y detenido siempre
+     * tienen valor (un tren sin incidencias lleva 0 min de retraso), así que
+     * son int/boolean y Hibernate genera columnas "not null". La vía, en
+     * cambio, puede no estar asignada todavía, y eso no es lo mismo que la vía
+     * 0: por eso es Integer y su columna admite null.
+     */
     private int duracionMinutos; // duración programada del trayecto
     private int retrasoMinutos; // negativo si el tren va adelantado
     private boolean detenido; // parado en plena vía por una incidencia
+    private Integer via; // vía de salida; null mientras no se haya asignado
 
     /*
      * El estado no se pasa en el constructor: lo decide el servicio aplicando
-     * los umbrales de retraso configurados en application.properties. El POJO
-     * no puede leer la configuración, y así la regla de negocio queda en un
-     * único sitio.
+     * los umbrales de retraso configurados en application.properties. El
+     * modelo no puede leer la configuración, y así la regla de negocio queda en
+     * un único sitio.
+     *
+     * Se guarda por nombre (STRING) y no por ordinal: si algún día se añade o
+     * reordena un estado, los datos ya guardados siguen significando lo mismo.
      */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
     private EstadoTren estado;
 
-    /** Necesario para que Jackson y Spring puedan crear el objeto vacío y rellenarlo. */
+    /** Necesario para que JPA, Jackson y Spring puedan crear el objeto vacío y rellenarlo. */
     public Tren() {
     }
 
     public Tren(Long id, String codigo, String operador, String tipo, String origen, String destino,
-            LocalTime horaSalida, int duracionMinutos, int retrasoMinutos, boolean detenido) {
+            LocalTime horaSalida, int duracionMinutos, int retrasoMinutos, boolean detenido, Integer via) {
         this.id = id;
         this.codigo = codigo;
         this.operador = operador;
@@ -47,6 +96,7 @@ public class Tren {
         this.duracionMinutos = duracionMinutos;
         this.retrasoMinutos = retrasoMinutos;
         this.detenido = detenido;
+        this.via = via;
     }
 
     // -------------------------------------------------------------------------
@@ -145,6 +195,14 @@ public class Tren {
 
     public void setDetenido(boolean detenido) {
         this.detenido = detenido;
+    }
+
+    public Integer getVia() {
+        return via;
+    }
+
+    public void setVia(Integer via) {
+        this.via = via;
     }
 
     public EstadoTren getEstado() {

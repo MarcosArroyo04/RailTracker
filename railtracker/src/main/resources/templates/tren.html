@@ -34,6 +34,8 @@
                 <dd th:text="${tren.operador}">Iryo</dd>
                 <dt>Tipo de servicio</dt>
                 <dd th:text="${tren.tipo}">Alta Velocidad</dd>
+                <dt>Vía de salida</dt>
+                <dd th:text="${tren.via} ?: 'Pendiente de asignar'">5</dd>
                 <dt>Salida programada</dt>
                 <dd th:text="${#temporals.format(tren.horaSalida, 'HH:mm')}">10:30</dd>
                 <dt>Duración del trayecto</dt>

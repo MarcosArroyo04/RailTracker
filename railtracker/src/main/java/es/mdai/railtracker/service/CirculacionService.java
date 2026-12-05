@@ -137,24 +137,24 @@ public class CirculacionService {
 
     private void cargarDatosDeEjemplo() {
         anadir(new Tren(null, "AVE 03063", "Renfe", "AVE", "Madrid-Puerta de Atocha", "Sevilla-Santa Justa",
-                LocalTime.of(8, 0), 155, 0, false));
+                LocalTime.of(8, 0), 155, 0, false, 3));
         anadir(new Tren(null, "Alvia 04150", "Renfe", "Alvia", "Madrid-Chamartín", "Gijón",
-                LocalTime.of(9, 5), 330, 8, false));
+                LocalTime.of(9, 5), 330, 8, false, 12));
         anadir(new Tren(null, "Iryo 06271", "Iryo", "Alta Velocidad", "Madrid-Puerta de Atocha", "Barcelona-Sants",
-                LocalTime.of(10, 30), 165, 22, false));
+                LocalTime.of(10, 30), 165, 22, false, 5));
         anadir(new Tren(null, "Ouigo 06481", "Ouigo", "Alta Velocidad", "Madrid-Chamartín", "Valencia-Joaquín Sorolla",
-                LocalTime.of(11, 15), 115, -2, false));
+                LocalTime.of(11, 15), 115, -2, false, 17));
         anadir(new Tren(null, "Avlo 06103", "Renfe", "Avlo", "Barcelona-Sants", "Madrid-Puerta de Atocha",
-                LocalTime.of(12, 0), 150, 12, true));
+                LocalTime.of(12, 0), 150, 12, true, 8));
         anadir(new Tren(null, "Cercanías C-3 23514", "Renfe", "Cercanías", "Aranjuez", "Madrid-Sol",
-                LocalTime.of(7, 42), 48, 2, false));
+                LocalTime.of(7, 42), 48, 2, false, 1));
         anadir(new Tren(null, "MD 17602", "Renfe", "Media Distancia", "Mérida", "Sevilla-Santa Justa",
-                LocalTime.of(13, 10), 225, 35, false));
+                LocalTime.of(13, 10), 225, 35, false, null)); // vía aún sin asignar
         anadir(new Tren(null, "Regional 17701", "Renfe", "Regional", "Cáceres", "Badajoz",
-                LocalTime.of(14, 20), 95, 9, false));
+                LocalTime.of(14, 20), 95, 9, false, 2));
         anadir(new Tren(null, "Intercity 00191", "Renfe", "Intercity", "Badajoz", "Madrid-Puerta de Atocha",
-                LocalTime.of(6, 30), 320, 18, false));
+                LocalTime.of(6, 30), 320, 18, false, 1));
         anadir(new Tren(null, "Euromed 01171", "Renfe", "Euromed", "Barcelona-Sants", "Alicante",
-                LocalTime.of(15, 0), 280, 0, false));
+                LocalTime.of(15, 0), 280, 0, false, null)); // vía aún sin asignar
     }
 }
