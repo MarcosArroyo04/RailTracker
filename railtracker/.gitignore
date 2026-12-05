@@ -1,5 +1,7 @@
 HELP.md
 target/
+# Fichero de la base de datos H2: se regenera con la carga inicial
+data/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
