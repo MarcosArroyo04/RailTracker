@@ -47,7 +47,10 @@
         <section>
             <h2>API REST (JSON)</h2>
             <ul>
-                <li><a href="/api/trenes"><code>GET /api/trenes</code></a>: todos los trenes</li>
+                <li><a href="/api/trenes"><code>GET /api/trenes</code></a>: primera página (5 trenes por hora de salida)</li>
+                <li><a href="/api/trenes?page=0&amp;size=3&amp;sort=retrasoMinutos,desc"><code>GET /api/trenes?page=0&amp;size=3&amp;sort=retrasoMinutos,desc</code></a>:
+                    paginación y orden
+                    (<a href="/api/trenes?sort=noexiste">campo de orden no permitido</a>, 400)</li>
                 <li><a href="/api/trenes?estado=RETRASO_GRAVE"><code>GET /api/trenes?estado=RETRASO_GRAVE</code></a>:
                     filtrados por estado</li>
                 <li><a href="/api/trenes/1"><code>GET /api/trenes/1</code></a>: un tren</li>

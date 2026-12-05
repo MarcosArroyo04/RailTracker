@@ -3,6 +3,8 @@ package es.mdai.railtracker.repository;
 import es.mdai.railtracker.dto.SalidaPanel;
 import es.mdai.railtracker.model.EstadoTren;
 import es.mdai.railtracker.model.Tren;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -38,24 +40,33 @@ public interface TrenRepository extends JpaRepository<Tren, Long> {
     @EntityGraph(attributePaths = "operador")
     Optional<Tren> findById(Long id);
 
+    /**
+     * Listado paginado sin filtros. Con un @ManyToOne el JOIN no multiplica
+     * filas, así que el LIMIT/OFFSET se aplica en la base de datos; Spring Data
+     * lanza además un COUNT para saber cuántas páginas hay.
+     */
+    @Override
+    @EntityGraph(attributePaths = "operador")
+    Page<Tren> findAll(Pageable pageable);
+
     // -------------------------------------------------------------------------
     // Consultas derivadas: Spring Data construye la JPQL a partir del nombre.
     // -------------------------------------------------------------------------
 
     /** Filtro del listado: {@code where estado = ?}. */
     @EntityGraph(attributePaths = "operador")
-    List<Tren> findByEstado(EstadoTren estado);
+    Page<Tren> findByEstado(EstadoTren estado, Pageable pageable);
 
     /**
      * Filtro del listado por operador. Navega por la relación
      * (Operador.nombre), así que Spring Data genera un JOIN con operadores.
      */
     @EntityGraph(attributePaths = "operador")
-    List<Tren> findByOperadorNombre(String nombre);
+    Page<Tren> findByOperadorNombre(String nombre, Pageable pageable);
 
     /** Los dos filtros del listado a la vez. */
     @EntityGraph(attributePaths = "operador")
-    List<Tren> findByEstadoAndOperadorNombre(EstadoTren estado, String nombre);
+    Page<Tren> findByEstadoAndOperadorNombre(EstadoTren estado, String nombre, Pageable pageable);
 
     /**
      * Trenes de un operador, por hora de salida. Navega por la relación hasta

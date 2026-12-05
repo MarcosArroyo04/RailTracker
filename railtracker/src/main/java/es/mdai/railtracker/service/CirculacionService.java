@@ -7,6 +7,8 @@ import es.mdai.railtracker.repository.TrenRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.EnumMap;
@@ -44,21 +46,23 @@ public class CirculacionService {
     }
 
     /**
-     * Trenes filtrados por estado y por nombre de operador; cualquiera de los
-     * dos puede faltar. Un operador vacío ("?operador=") cuenta como ausente.
+     * Una página de trenes filtrados por estado y por nombre de operador;
+     * cualquiera de los dos puede faltar. Un operador vacío ("?operador=")
+     * cuenta como ausente. El filtro, el orden y el corte de la página los
+     * hace la base de datos (WHERE, ORDER BY y LIMIT/OFFSET).
      */
-    public List<Tren> listar(EstadoTren estado, String operador) {
+    public Page<Tren> listar(EstadoTren estado, String operador, Pageable pageable) {
         boolean porOperador = operador != null && !operador.isBlank();
         if (estado != null && porOperador) {
-            return trenRepository.findByEstadoAndOperadorNombre(estado, operador);
+            return trenRepository.findByEstadoAndOperadorNombre(estado, operador, pageable);
         }
         if (estado != null) {
-            return trenRepository.findByEstado(estado);
+            return trenRepository.findByEstado(estado, pageable);
         }
         if (porOperador) {
-            return trenRepository.findByOperadorNombre(operador);
+            return trenRepository.findByOperadorNombre(operador, pageable);
         }
-        return trenRepository.findAll();
+        return trenRepository.findAll(pageable);
     }
 
     /** Trenes de un operador por hora de salida (el operador debe existir: lo comprueba quien llama). */

@@ -5,6 +5,10 @@ import es.mdai.railtracker.dto.TrenDto;
 import es.mdai.railtracker.model.EstadoTren;
 import es.mdai.railtracker.model.Tren;
 import es.mdai.railtracker.service.CirculacionService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
+import java.util.Set;
 
 /**
  * API REST de RailTracker: expone la circulación de trenes en JSON para otros
@@ -36,14 +41,29 @@ public class TrenRestController {
     }
 
     /**
-     * GET /api/trenes → todos los trenes
-     * GET /api/trenes?estado=RETRASO_GRAVE → solo los que están en ese estado
-     * GET /api/trenes?operador=Renfe → solo los de ese operador (combinable)
+     * Campos por los que se puede ordenar. Spring pasa {@code sort} tal cual a
+     * la consulta: un campo inexistente acabaría en una excepción de Spring
+     * Data (un 500), y uno existente pero no pensado para ordenar expondría
+     * detalles del modelo. Con una lista cerrada, cualquier otro es un 400.
+     */
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of(
+            "horaSalida", "codigo", "origen", "destino", "duracionMinutos", "retrasoMinutos");
+
+    /**
+     * GET /api/trenes → primera página, 5 trenes por hora de salida
+     * GET /api/trenes?page=1&size=3&sort=retrasoMinutos,desc → otra página y otro orden
+     * GET /api/trenes?estado=RETRASO_GRAVE&operador=Renfe → filtros, combinables con la paginación
+     *
+     * <p>
+     * Devuelve un Page (y no un Slice) porque el cliente necesita el total de
+     * elementos y de páginas para construir su paginador.
      */
     @GetMapping
-    public List<TrenDto> listar(@RequestParam(required = false) EstadoTren estado,
-            @RequestParam(required = false) String operador) {
-        return aDto(circulacionService.listar(estado, operador));
+    public Page<TrenDto> listar(@RequestParam(required = false) EstadoTren estado,
+            @RequestParam(required = false) String operador,
+            @PageableDefault(size = 5, sort = "horaSalida") Pageable pageable) {
+        validarOrden(pageable.getSort());
+        return circulacionService.listar(estado, operador, pageable).map(TrenDto::de);
     }
 
     /** GET /api/trenes/{id} → un tren, o 404 si no existe (nunca un 200 vacío). */
@@ -88,6 +108,16 @@ public class TrenRestController {
     @GetMapping("/salidas")
     public List<SalidaPanel> salidas(@RequestParam String estacion) {
         return circulacionService.panelSalidas(estacion);
+    }
+
+    private static void validarOrden(Sort sort) {
+        for (Sort.Order orden : sort) {
+            if (!CAMPOS_ORDENABLES.contains(orden.getProperty())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "No se puede ordenar por '" + orden.getProperty() + "'. Campos permitidos: "
+                                + CAMPOS_ORDENABLES);
+            }
+        }
     }
 
     /** Convierte a DTO; los trenes ya traen su operador cargado desde el repositorio. */

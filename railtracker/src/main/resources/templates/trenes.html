@@ -28,8 +28,9 @@
 
         <!--/* Barras de filtros. Cada enlace conserva el otro filtro activo:
               @{/trenes(estado=${e},operador=${operador})} construye
-              /trenes?estado=RETRASO_LEVE&operador=Renfe (si un valor es null,
-              Thymeleaf no añade ese parámetro). */-->
+              /trenes?estado=RETRASO_LEVE&operador=Renfe. Si un filtro no está
+              activo, Thymeleaf deja el parámetro vacío ("operador=") y el
+              controlador lo trata como ausente. */-->
         <nav class="filtros">
             <a th:href="@{/trenes(operador=${operador})}" href="#" th:classappend="${estado == null} ? 'activo'">Todos</a>
             <a th:each="e : ${estados}" th:href="@{/trenes(estado=${e},operador=${operador})}" href="#"
@@ -45,7 +46,7 @@
         </nav>
 
         <p class="leyenda">
-            <span th:text="${#lists.size(trenes)} + ' trenes'">10 trenes</span> ·
+            <span th:text="${pagina.totalElements} + ' trenes'">11 trenes</span> ·
             puntual hasta <strong th:text="${margenPuntualidad} + ' min'">5 min</strong> de retraso,
             retraso grave desde <strong th:text="${umbralRetrasoGrave} + ' min'">15 min</strong>
         </p>
@@ -83,6 +84,19 @@
                 </tr>
             </tbody>
         </table>
+
+        <!--/* Paginador: "Página X de Y" (Page cuenta desde 0, las personas desde 1).
+              Anterior y siguiente solo aparecen si existen, y sus enlaces
+              conservan los dos filtros activos. */-->
+        <nav class="paginador" th:if="${pagina.totalPages > 1}">
+            <a th:if="${pagina.hasPrevious()}"
+                th:href="@{/trenes(estado=${estado},operador=${operador},page=${pagina.number - 1})}"
+                href="#">← Anterior</a>
+            <span th:text="'Página ' + ${pagina.number + 1} + ' de ' + ${pagina.totalPages}">Página 1 de 3</span>
+            <a th:if="${pagina.hasNext()}"
+                th:href="@{/trenes(estado=${estado},operador=${operador},page=${pagina.number + 1})}"
+                href="#">Siguiente →</a>
+        </nav>
     </main>
 </body>
 

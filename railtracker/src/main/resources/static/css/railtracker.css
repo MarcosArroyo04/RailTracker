@@ -84,6 +84,24 @@ a {
     color: var(--texto-suave);
 }
 
+/* Paginador del panel: mismo estilo de "píldora" que los filtros */
+.paginador {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    color: var(--texto-suave);
+}
+
+.paginador a {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    color: var(--texto);
+    text-decoration: none;
+}
+
 .vacio {
     padding: 2rem;
     text-align: center;

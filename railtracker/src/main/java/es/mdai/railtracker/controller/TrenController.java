@@ -6,6 +6,10 @@ import es.mdai.railtracker.model.Tren;
 import es.mdai.railtracker.service.CirculacionService;
 import es.mdai.railtracker.service.OperadorService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,6 +32,8 @@ import java.util.Optional;
  */
 @Controller
 public class TrenController {
+    private static final int TRENES_POR_PAGINA = 5;
+
     private final CirculacionService circulacionService;
     private final OperadorService operadorService;
     private final String nombreApp;
@@ -43,13 +49,23 @@ public class TrenController {
     }
 
     /**
-     * GET /trenes → panel con toda la circulación
+     * GET /trenes → primera página del panel de circulación
      * GET /trenes?estado=RETRASO_LEVE → panel filtrado por estado
-     * GET /trenes?operador=Iryo → panel filtrado por operador (combinable con el estado)
+     * GET /trenes?operador=Iryo&page=1 → filtrado por operador, segunda página
+     *
+     * <p>
+     * La vista no admite {@code size} ni {@code sort} en la URL: el panel
+     * siempre muestra {@link #TRENES_POR_PAGINA} trenes por hora de salida,
+     * como una pantalla de estación. Usa Page porque muestra "Página X de Y",
+     * y para eso hace falta el total.
      */
     @GetMapping("/trenes")
     public String listado(@RequestParam(required = false) EstadoTren estado,
-            @RequestParam(required = false) String operador, Model model) {
+            @RequestParam(required = false) String operador,
+            @RequestParam(defaultValue = "0") int page, Model model) {
+        // Una página negativa no tiene sentido: se muestra la primera.
+        Pageable pageable = PageRequest.of(Math.max(page, 0), TRENES_POR_PAGINA, Sort.by("horaSalida"));
+        Page<Tren> pagina = circulacionService.listar(estado, operador, pageable);
         anadirCabecera(model);
         model.addAttribute("estados", EstadoTren.values());
         model.addAttribute("conteos", circulacionService.contarPorEstado());
@@ -57,7 +73,8 @@ public class TrenController {
         model.addAttribute("operadores", operadorService.listar());
         model.addAttribute("estado", estado);
         model.addAttribute("operador", operador == null || operador.isBlank() ? null : operador);
-        model.addAttribute("trenes", circulacionService.listar(estado, operador));
+        model.addAttribute("pagina", pagina);
+        model.addAttribute("trenes", pagina.getContent());
         model.addAttribute("margenPuntualidad", circulacionService.getMargenPuntualidad());
         model.addAttribute("umbralRetrasoGrave", circulacionService.getUmbralRetrasoGrave());
         return "trenes";
