@@ -28,6 +28,8 @@
         <p class="error" th:if="${error}" th:text="${error}">Indica la hora de salida y una duración mayor que cero.</p>
 
         <form class="formulario" th:action="@{/trenes/nuevo}" th:object="${tren}" method="post">
+            <!--/* Un tren nuevo aún no tiene id: el campo viaja vacío y la base de datos lo genera al guardar */-->
+            <input type="hidden" th:field="*{id}">
             <label>Código <input type="text" th:field="*{codigo}" placeholder="AVE 03111" required></label>
             <label>Operador <input type="text" th:field="*{operador}" placeholder="Renfe" required></label>
             <label>Tipo de servicio <input type="text" th:field="*{tipo}" placeholder="AVE" required></label>

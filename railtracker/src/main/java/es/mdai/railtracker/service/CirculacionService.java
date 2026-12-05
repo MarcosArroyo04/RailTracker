@@ -2,70 +2,58 @@ package es.mdai.railtracker.service;
 
 import es.mdai.railtracker.model.EstadoTren;
 import es.mdai.railtracker.model.Tren;
+import es.mdai.railtracker.repository.TrenRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.text.Normalizer;
-import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Lógica de negocio sobre la circulación de trenes: clasificación por estado,
  * filtros y consultas.
  *
  * <p>
- * Los controladores REST y web comparten esta misma instancia (singleton), y
- * cada petición HTTP se atiende en un hilo distinto. Por eso los datos en
- * memoria se guardan en colecciones seguras ante accesos concurrentes.
- * En la entrega 2 esta lista se sustituirá por un repositorio JPA, y solo
- * cambiará esta clase.
+ * Los datos viven en la base de datos y se acceden a través de
+ * {@link TrenRepository}; el servicio no guarda ningún estado propio. Los
+ * controladores siguen hablando solo con esta clase, así que no han tenido que
+ * cambiar al pasar de la lista en memoria a JPA.
  */
 @Service
 public class CirculacionService {
     private static final Logger log = LoggerFactory.getLogger(CirculacionService.class);
 
-    private final List<Tren> trenes = new CopyOnWriteArrayList<>();
-    /** Genera ids únicos sin necesidad de sincronizar; en la entrega 2 lo hará la base de datos. */
-    private final AtomicLong secuenciaId = new AtomicLong();
+    private final TrenRepository trenRepository;
 
     /** Retraso máximo (min) con el que un tren sigue considerándose puntual. */
     private final int margenPuntualidad;
     /** A partir de este retraso (min) el retraso pasa a ser grave. */
     private final int umbralRetrasoGrave;
 
-    /**
-     * Los umbrales se reciben en el constructor (y no con {@code @Value} sobre
-     * los atributos) porque se usan aquí mismo para clasificar los trenes de
-     * ejemplo: los atributos anotados aún no tendrían valor en este punto.
-     */
-    public CirculacionService(@Value("${railtracker.retraso.margen-puntualidad:5}") int margenPuntualidad,
+    public CirculacionService(TrenRepository trenRepository,
+            @Value("${railtracker.retraso.margen-puntualidad:5}") int margenPuntualidad,
             @Value("${railtracker.retraso.umbral-grave:15}") int umbralRetrasoGrave) {
+        this.trenRepository = trenRepository;
         this.margenPuntualidad = margenPuntualidad;
         this.umbralRetrasoGrave = umbralRetrasoGrave;
-        cargarDatosDeEjemplo();
-        log.info("CirculacionService listo con {} trenes (puntual hasta {} min, retraso grave desde {} min)",
-                trenes.size(), margenPuntualidad, umbralRetrasoGrave);
     }
 
     /** Todos los trenes o, si se indica un estado, solo los que están en él. */
     public List<Tren> listar(EstadoTren estado) {
         if (estado == null) {
-            return List.copyOf(trenes);
+            return trenRepository.findAll();
         }
-        return trenes.stream()
+        return trenRepository.findAll().stream()
                 .filter(tren -> tren.getEstado() == estado)
                 .toList();
     }
 
     public Optional<Tren> buscarPorId(Long id) {
-        return trenes.stream()
-                .filter(tren -> tren.getId().equals(id))
-                .findFirst();
+        return trenRepository.findById(id);
     }
 
     /**
@@ -75,7 +63,7 @@ public class CirculacionService {
      */
     public List<Tren> buscarPorEstacion(String estacion) {
         String buscado = normalizar(estacion);
-        return trenes.stream()
+        return trenRepository.findAll().stream()
                 .filter(tren -> normalizar(tren.getOrigen()).contains(buscado)
                         || normalizar(tren.getDestino()).contains(buscado))
                 .sorted(Comparator.comparing(Tren::getHoraSalida))
@@ -84,10 +72,14 @@ public class CirculacionService {
 
     /** Trenes con al menos {@code minutos} de retraso, del más retrasado al menos. */
     public List<Tren> buscarRetrasados(int minutos) {
-        return trenes.stream()
+        return trenRepository.findAll().stream()
                 .filter(tren -> tren.getRetrasoMinutos() >= minutos)
                 .sorted(Comparator.comparingInt(Tren::getRetrasoMinutos).reversed())
                 .toList();
+    }
+
+    public long contarTrenes() {
+        return trenRepository.count();
     }
 
     public int getMargenPuntualidad() {
@@ -116,16 +108,44 @@ public class CirculacionService {
     }
 
     /**
-     * Da de alta un tren y lo devuelve con su id y su estado. Ambos los decide
-     * el servidor aunque el cliente los envíe: el id debe ser único y el estado
-     * depende de los umbrales configurados, no de lo que diga el formulario.
+     * Da de alta un tren y lo devuelve con su id y su estado. El id lo genera
+     * la base de datos: se descarta el que pudiera enviar el cliente, porque
+     * con un id existente {@code save} sobrescribiría ese tren en lugar de
+     * crear uno nuevo. El estado depende de los umbrales configurados, no de lo
+     * que diga el formulario.
      */
     public Tren anadir(Tren tren) {
-        tren.setId(secuenciaId.incrementAndGet());
+        tren.setId(null);
         tren.setEstado(clasificar(tren));
-        trenes.add(tren);
-        log.info("Nuevo tren dado de alta: {}", tren);
-        return tren;
+        Tren guardado = trenRepository.save(tren);
+        log.info("Nuevo tren dado de alta: {}", guardado);
+        return guardado;
+    }
+
+    /**
+     * Vuelve a calcular el estado de todos los trenes guardados con los
+     * umbrales actuales. El estado se guarda en la tabla, así que sin esto un
+     * arranque con otro {@code railtracker.retraso.umbral-grave} seguiría
+     * mostrando la clasificación del arranque anterior.
+     *
+     * <p>
+     * Es transaccional para aprovechar el dirty checking: los trenes leídos
+     * quedan gestionados y Hibernate lanza un UPDATE por cada uno que haya
+     * cambiado al confirmar, sin llamar a {@code save}.
+     *
+     * @return número de trenes cuyo estado ha cambiado
+     */
+    @Transactional
+    public int reclasificarTodos() {
+        int cambiados = 0;
+        for (Tren tren : trenRepository.findAll()) {
+            EstadoTren nuevo = clasificar(tren);
+            if (tren.getEstado() != nuevo) {
+                tren.setEstado(nuevo);
+                cambiados++;
+            }
+        }
+        return cambiados;
     }
 
     /** Quita tildes y pasa a minúsculas para comparar textos como lo haría una persona. */
@@ -133,28 +153,5 @@ public class CirculacionService {
         return Normalizer.normalize(texto, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .toLowerCase();
-    }
-
-    private void cargarDatosDeEjemplo() {
-        anadir(new Tren(null, "AVE 03063", "Renfe", "AVE", "Madrid-Puerta de Atocha", "Sevilla-Santa Justa",
-                LocalTime.of(8, 0), 155, 0, false, 3));
-        anadir(new Tren(null, "Alvia 04150", "Renfe", "Alvia", "Madrid-Chamartín", "Gijón",
-                LocalTime.of(9, 5), 330, 8, false, 12));
-        anadir(new Tren(null, "Iryo 06271", "Iryo", "Alta Velocidad", "Madrid-Puerta de Atocha", "Barcelona-Sants",
-                LocalTime.of(10, 30), 165, 22, false, 5));
-        anadir(new Tren(null, "Ouigo 06481", "Ouigo", "Alta Velocidad", "Madrid-Chamartín", "Valencia-Joaquín Sorolla",
-                LocalTime.of(11, 15), 115, -2, false, 17));
-        anadir(new Tren(null, "Avlo 06103", "Renfe", "Avlo", "Barcelona-Sants", "Madrid-Puerta de Atocha",
-                LocalTime.of(12, 0), 150, 12, true, 8));
-        anadir(new Tren(null, "Cercanías C-3 23514", "Renfe", "Cercanías", "Aranjuez", "Madrid-Sol",
-                LocalTime.of(7, 42), 48, 2, false, 1));
-        anadir(new Tren(null, "MD 17602", "Renfe", "Media Distancia", "Mérida", "Sevilla-Santa Justa",
-                LocalTime.of(13, 10), 225, 35, false, null)); // vía aún sin asignar
-        anadir(new Tren(null, "Regional 17701", "Renfe", "Regional", "Cáceres", "Badajoz",
-                LocalTime.of(14, 20), 95, 9, false, 2));
-        anadir(new Tren(null, "Intercity 00191", "Renfe", "Intercity", "Badajoz", "Madrid-Puerta de Atocha",
-                LocalTime.of(6, 30), 320, 18, false, 1));
-        anadir(new Tren(null, "Euromed 01171", "Renfe", "Euromed", "Barcelona-Sants", "Alicante",
-                LocalTime.of(15, 0), 280, 0, false, null)); // vía aún sin asignar
     }
 }
