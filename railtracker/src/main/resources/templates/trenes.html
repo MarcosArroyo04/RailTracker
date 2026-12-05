@@ -21,15 +21,27 @@
     </header>
 
     <main class="contenedor">
-        <h1 th:text="${estado} ? ${estado.etiqueta} : 'Toda la circulación'">Toda la circulación</h1>
+        <h1>
+            <span th:text="${estado} ? ${estado.etiqueta} : 'Toda la circulación'">Toda la circulación</span>
+            <small th:if="${operador}" th:text="'· ' + ${operador}">· Iryo</small>
+        </h1>
 
-        <!--/* Barra de filtros: un enlace por estado, generado a partir del enum.
-              @{/trenes(estado=${e})} construye /trenes?estado=RETRASO_LEVE */-->
+        <!--/* Barras de filtros. Cada enlace conserva el otro filtro activo:
+              @{/trenes(estado=${e},operador=${operador})} construye
+              /trenes?estado=RETRASO_LEVE&operador=Renfe (si un valor es null,
+              Thymeleaf no añade ese parámetro). */-->
         <nav class="filtros">
-            <a th:href="@{/trenes}" href="#" th:classappend="${estado == null} ? 'activo'">Todos</a>
-            <a th:each="e : ${estados}" th:href="@{/trenes(estado=${e})}" href="#"
+            <a th:href="@{/trenes(operador=${operador})}" href="#" th:classappend="${estado == null} ? 'activo'">Todos</a>
+            <a th:each="e : ${estados}" th:href="@{/trenes(estado=${e},operador=${operador})}" href="#"
                 th:classappend="${e == estado} ? 'activo'"
                 th:text="${e.etiqueta} + ' (' + ${conteos.get(e)} + ')'">Retraso leve (2)</a>
+        </nav>
+
+        <!--/* La barra de operadores sale de la tabla operadores, no de una lista fija */-->
+        <nav class="filtros">
+            <a th:href="@{/trenes(estado=${estado})}" href="#" th:classappend="${operador == null} ? 'activo'">Todos los operadores</a>
+            <a th:each="o : ${operadores}" th:href="@{/trenes(estado=${estado},operador=${o.nombre})}" href="#"
+                th:classappend="${o.nombre == operador} ? 'activo'" th:text="${o.nombre}">Iryo</a>
         </nav>
 
         <p class="leyenda">
@@ -42,7 +54,7 @@
         <p class="exito" th:if="${mensaje}" th:text="${mensaje}">Tren AVE 03111 dado de alta con el id 11.</p>
         <p><a class="boton" th:href="@{/trenes/nuevo}" href="nuevo-tren.html">+ Dar de alta un tren</a></p>
 
-        <p class="vacio" th:if="${#lists.isEmpty(trenes)}">Ningún tren circula ahora mismo en este estado.</p>
+        <p class="vacio" th:if="${#lists.isEmpty(trenes)}">Ningún tren circula ahora mismo con este filtro.</p>
 
         <table class="panel" th:unless="${#lists.isEmpty(trenes)}">
             <thead>
@@ -61,7 +73,7 @@
                     <td class="hora" th:text="${#temporals.format(tren.horaSalida, 'HH:mm')}">10:30</td>
                     <td>
                         <a th:href="@{/trenes/{id}(id=${tren.id})}" href="tren.html" th:text="${tren.codigo}">Iryo 06271</a>
-                        <small th:text="${tren.operador}">Iryo</small>
+                        <small th:text="${tren.operador.nombre}">Iryo</small>
                     </td>
                     <td th:text="${tren.origen} + ' → ' + ${tren.destino}">Madrid-Puerta de Atocha → Barcelona-Sants</td>
                     <td class="hora" th:text="${#temporals.format(tren.horaLlegadaEstimada, 'HH:mm')}">13:37</td>

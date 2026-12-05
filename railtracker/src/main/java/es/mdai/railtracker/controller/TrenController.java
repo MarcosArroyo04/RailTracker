@@ -1,8 +1,10 @@
 package es.mdai.railtracker.controller;
 
 import es.mdai.railtracker.model.EstadoTren;
+import es.mdai.railtracker.model.Operador;
 import es.mdai.railtracker.model.Tren;
 import es.mdai.railtracker.service.CirculacionService;
+import es.mdai.railtracker.service.OperadorService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.util.Optional;
 
 /**
  * Vistas HTML de RailTracker (patrón MVC con Thymeleaf).
@@ -26,13 +29,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class TrenController {
     private final CirculacionService circulacionService;
+    private final OperadorService operadorService;
     private final String nombreApp;
     private final String red;
 
-    public TrenController(CirculacionService circulacionService,
+    public TrenController(CirculacionService circulacionService, OperadorService operadorService,
             @Value("${railtracker.nombre}") String nombreApp,
             @Value("${railtracker.red}") String red) {
         this.circulacionService = circulacionService;
+        this.operadorService = operadorService;
         this.nombreApp = nombreApp;
         this.red = red;
     }
@@ -40,14 +45,19 @@ public class TrenController {
     /**
      * GET /trenes → panel con toda la circulación
      * GET /trenes?estado=RETRASO_LEVE → panel filtrado por estado
+     * GET /trenes?operador=Iryo → panel filtrado por operador (combinable con el estado)
      */
     @GetMapping("/trenes")
-    public String listado(@RequestParam(required = false) EstadoTren estado, Model model) {
+    public String listado(@RequestParam(required = false) EstadoTren estado,
+            @RequestParam(required = false) String operador, Model model) {
         anadirCabecera(model);
         model.addAttribute("estados", EstadoTren.values());
         model.addAttribute("conteos", circulacionService.contarPorEstado());
+        // La barra de operadores se genera con los que hay en la base de datos.
+        model.addAttribute("operadores", operadorService.listar());
         model.addAttribute("estado", estado);
-        model.addAttribute("trenes", circulacionService.listar(estado));
+        model.addAttribute("operador", operador == null || operador.isBlank() ? null : operador);
+        model.addAttribute("trenes", circulacionService.listar(estado, operador));
         model.addAttribute("margenPuntualidad", circulacionService.getMargenPuntualidad());
         model.addAttribute("umbralRetrasoGrave", circulacionService.getUmbralRetrasoGrave());
         return "trenes";
@@ -67,7 +77,7 @@ public class TrenController {
     /** GET /trenes/nuevo → formulario de alta vacío. */
     @GetMapping("/trenes/nuevo")
     public String formularioNuevo(Model model) {
-        anadirCabecera(model);
+        anadirFormulario(model, null);
         model.addAttribute("tren", new Tren());
         return "nuevo-tren";
     }
@@ -78,6 +88,11 @@ public class TrenController {
      * reenvía el formulario, así que el tren no se duplica.
      *
      * <p>
+     * El operador llega como {@code operadorId}, el valor del desplegable, y
+     * no dentro del Tren: el formulario solo puede enviar su id, y el tren
+     * necesita el operador real de la base de datos.
+     *
+     * <p>
      * Los atributos {@code required} del HTML los puede saltar cualquiera (por
      * ejemplo, enviando el POST con curl), así que lo imprescindible para que
      * el tren tenga sentido se comprueba también aquí. Si falla, se devuelve la
@@ -85,16 +100,26 @@ public class TrenController {
      * redirigir.
      */
     @PostMapping("/trenes/nuevo")
-    public String guardarNuevo(@ModelAttribute Tren tren, Model model, RedirectAttributes redirectAttributes) {
-        if (tren.getHoraSalida() == null || tren.getDuracionMinutos() <= 0) {
-            anadirCabecera(model);
-            model.addAttribute("error", "Indica la hora de salida y una duración mayor que cero.");
+    public String guardarNuevo(@ModelAttribute Tren tren, @RequestParam(required = false) Long operadorId,
+            Model model, RedirectAttributes redirectAttributes) {
+        Optional<Operador> operador = operadorId == null ? Optional.empty() : operadorService.buscarPorId(operadorId);
+        if (operador.isEmpty() || tren.getHoraSalida() == null || tren.getDuracionMinutos() <= 0) {
+            anadirFormulario(model, operadorId);
+            model.addAttribute("error", "Elige un operador e indica la hora de salida y una duración mayor que cero.");
             return "nuevo-tren";
         }
+        tren.setOperador(operador.get());
         Tren guardado = circulacionService.anadir(tren);
         redirectAttributes.addFlashAttribute("mensaje",
                 "Tren " + guardado.getCodigo() + " dado de alta con el id " + guardado.getId() + ".");
         return "redirect:/trenes";
+    }
+
+    /** Datos del formulario de alta: cabecera, operadores del desplegable y el elegido. */
+    private void anadirFormulario(Model model, Long operadorId) {
+        anadirCabecera(model);
+        model.addAttribute("operadores", operadorService.listar());
+        model.addAttribute("operadorId", operadorId);
     }
 
     /** Datos comunes a todas las vistas (cabecera de la página). */

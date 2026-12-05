@@ -4,9 +4,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalTime;
 
@@ -17,8 +20,8 @@ import java.time.LocalTime;
  * <p>
  * Solo lleva anotaciones de JPA (jakarta.persistence), ninguna de Spring: el
  * modelo describe el dominio ferroviario y cómo se guarda, pero no depende de
- * la capa web. Jackson (JSON) y Thymeleaf (vistas) siguen leyendo sus datos a
- * través de los getters.
+ * la capa web. Thymeleaf (vistas) sigue leyendo sus datos a través de los
+ * getters; la API REST no la serializa directamente, sino un TrenDto.
  *
  * <p>
  * Las anotaciones van sobre los atributos, así que Hibernate accede por campo:
@@ -36,9 +39,20 @@ public class Tren {
     @Column(nullable = false, length = 30)
     private String codigo;
 
-    /** "Renfe", "Iryo", "Ouigo"... Texto repetido: en el nivel 4 pasará a ser la entidad Operador. */
-    @Column(nullable = false, length = 40)
-    private String operador;
+    /*
+     * Muchos trenes, un operador. Tren es el lado propietario: la clave ajena
+     * operador_id está en la tabla trenes.
+     *
+     * LAZY porque casi ninguna consulta necesita el operador completo; las que
+     * sí (listado, detalle, API) lo traen en la misma consulta con
+     * @EntityGraph o JOIN FETCH, así que no hay N+1 ni
+     * LazyInitializationException. Sin cascade: el operador es compartido por
+     * muchos trenes, y guardar o borrar un tren no debe crear ni borrar
+     * operadores.
+     */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "operador_id", nullable = false)
+    private Operador operador;
 
     /** "AVE", "Alvia", "Media Distancia", "Cercanías"... */
     @Column(nullable = false, length = 30)
@@ -84,7 +98,7 @@ public class Tren {
     public Tren() {
     }
 
-    public Tren(Long id, String codigo, String operador, String tipo, String origen, String destino,
+    public Tren(Long id, String codigo, Operador operador, String tipo, String origen, String destino,
             LocalTime horaSalida, int duracionMinutos, int retrasoMinutos, boolean detenido, Integer via) {
         this.id = id;
         this.codigo = codigo;
@@ -133,11 +147,11 @@ public class Tren {
         this.codigo = codigo;
     }
 
-    public String getOperador() {
+    public Operador getOperador() {
         return operador;
     }
 
-    public void setOperador(String operador) {
+    public void setOperador(Operador operador) {
         this.operador = operador;
     }
 

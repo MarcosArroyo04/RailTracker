@@ -31,7 +31,15 @@
             <!--/* Un tren nuevo aún no tiene id: el campo viaja vacío y la base de datos lo genera al guardar */-->
             <input type="hidden" th:field="*{id}">
             <label>Código <input type="text" th:field="*{codigo}" placeholder="AVE 03111" required></label>
-            <label>Operador <input type="text" th:field="*{operador}" placeholder="Renfe" required></label>
+            <!--/* Desplegable con los operadores de la base de datos. Se envía como
+                  operadorId, no como parte del tren: el controlador busca el operador */-->
+            <label>Operador
+                <select name="operadorId" required>
+                    <option value="">Elige un operador</option>
+                    <option th:each="o : ${operadores}" th:value="${o.id}" th:text="${o.nombre}"
+                        th:selected="${o.id == operadorId}">Renfe</option>
+                </select>
+            </label>
             <label>Tipo de servicio <input type="text" th:field="*{tipo}" placeholder="AVE" required></label>
             <label>Origen <input type="text" th:field="*{origen}" placeholder="Madrid-Puerta de Atocha" required></label>
             <label>Destino <input type="text" th:field="*{destino}" placeholder="Badajoz" required></label>

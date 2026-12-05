@@ -31,7 +31,13 @@
 
             <dl>
                 <dt>Operador</dt>
-                <dd th:text="${tren.operador}">Iryo</dd>
+                <dd>
+                    <!--/* El operador es una entidad relacionada: llega cargado con @EntityGraph */-->
+                    <a th:href="@{/trenes(operador=${tren.operador.nombre})}" href="trenes.html"
+                        th:text="${tren.operador.nombre}">Iryo</a>
+                    <small th:text="${tren.operador.razonSocial} + ' · ' + ${tren.operador.sede}">
+                        Intermodalidad de Levante, S.A. · Madrid</small>
+                </dd>
                 <dt>Tipo de servicio</dt>
                 <dd th:text="${tren.tipo}">Alta Velocidad</dd>
                 <dt>Vía de salida</dt>

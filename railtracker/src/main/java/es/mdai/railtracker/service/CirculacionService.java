@@ -43,12 +43,27 @@ public class CirculacionService {
         this.umbralRetrasoGrave = umbralRetrasoGrave;
     }
 
-    /** Todos los trenes o, si se indica un estado, solo los que están en él. */
-    public List<Tren> listar(EstadoTren estado) {
-        if (estado == null) {
-            return trenRepository.findAll();
+    /**
+     * Trenes filtrados por estado y por nombre de operador; cualquiera de los
+     * dos puede faltar. Un operador vacío ("?operador=") cuenta como ausente.
+     */
+    public List<Tren> listar(EstadoTren estado, String operador) {
+        boolean porOperador = operador != null && !operador.isBlank();
+        if (estado != null && porOperador) {
+            return trenRepository.findByEstadoAndOperadorNombre(estado, operador);
         }
-        return trenRepository.findByEstado(estado);
+        if (estado != null) {
+            return trenRepository.findByEstado(estado);
+        }
+        if (porOperador) {
+            return trenRepository.findByOperadorNombre(operador);
+        }
+        return trenRepository.findAll();
+    }
+
+    /** Trenes de un operador por hora de salida (el operador debe existir: lo comprueba quien llama). */
+    public List<Tren> trenesDeOperador(Long operadorId) {
+        return trenRepository.findByOperadorIdOrderByHoraSalidaAsc(operadorId);
     }
 
     public Optional<Tren> buscarPorId(Long id) {

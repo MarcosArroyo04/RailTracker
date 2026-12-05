@@ -31,6 +31,13 @@
                     <a href="/trenes?estado=RETRASO_GRAVE">retraso grave</a> ·
                     <a href="/trenes?estado=DETENIDO">detenidos</a>
                 </li>
+                <li>Por operador:
+                    <a href="/trenes?operador=Renfe">Renfe</a> ·
+                    <a href="/trenes?operador=Iryo">Iryo</a> ·
+                    <a href="/trenes?operador=Renfe&amp;estado=RETRASO_GRAVE">Renfe con retraso grave</a>
+                </li>
+                <li><a href="/h2-console">Consola de H2</a> (JDBC URL <code>jdbc:h2:file:./data/railtracker</code>,
+                    usuario <code>sa</code>, sin contraseña)</li>
                 <li><a href="/trenes/1">Ficha de un tren</a> (<code>/trenes/1</code>)</li>
                 <li><a href="/trenes/9999">Tren inexistente</a> (404)</li>
                 <li><a href="/trenes/nuevo">Dar de alta un tren</a></li>
@@ -54,6 +61,12 @@
                 <li><a href="/api/trenes/retraso-relativo"><code>GET /api/trenes/retraso-relativo</code></a>:
                     trenes cuyo retraso es al menos el 10 % de la duración del trayecto
                     (<a href="/api/trenes/retraso-relativo?porcentaje=5"><code>?porcentaje=5</code></a>)</li>
+                <li><a href="/api/trenes?operador=Renfe&amp;estado=RETRASO_GRAVE"><code>GET /api/trenes?operador=Renfe&amp;estado=RETRASO_GRAVE</code></a>:
+                    filtrados por operador y estado</li>
+                <li><a href="/api/operadores"><code>GET /api/operadores</code></a>: operadores ferroviarios</li>
+                <li><a href="/api/operadores/1/trenes"><code>GET /api/operadores/1/trenes</code></a>:
+                    trenes de un operador
+                    (<a href="/api/operadores/9999/trenes">operador inexistente</a>, 404)</li>
                 <li><a href="/api/trenes/salidas?estacion=Madrid"><code>GET /api/trenes/salidas?estacion=Madrid</code></a>:
                     pantalla de salidas de una estación (solo las columnas que se muestran)</li>
             </ul>
