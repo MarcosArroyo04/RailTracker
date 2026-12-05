@@ -46,11 +46,16 @@
                 <li><a href="/api/trenes/1"><code>GET /api/trenes/1</code></a>: un tren</li>
                 <li><a href="/api/trenes/9999"><code>GET /api/trenes/9999</code></a>: tren inexistente (404)</li>
                 <li><a href="/api/trenes/abc"><code>GET /api/trenes/abc</code></a>: id no numérico (400)</li>
-                <li><a href="/api/trenes/estacion?nombre=caceres"><code>GET /api/trenes/estacion?nombre=caceres</code></a>:
+                <li><a href="/api/trenes/estacion?nombre=badajoz"><code>GET /api/trenes/estacion?nombre=badajoz</code></a>:
                     salidas y llegadas de una estación</li>
                 <li><a href="/api/trenes/retrasados"><code>GET /api/trenes/retrasados</code></a>:
                     trenes con 10 min o más de retraso
                     (<a href="/api/trenes/retrasados?minutos=30"><code>?minutos=30</code></a>)</li>
+                <li><a href="/api/trenes/retraso-relativo"><code>GET /api/trenes/retraso-relativo</code></a>:
+                    trenes cuyo retraso es al menos el 10 % de la duración del trayecto
+                    (<a href="/api/trenes/retraso-relativo?porcentaje=5"><code>?porcentaje=5</code></a>)</li>
+                <li><a href="/api/trenes/salidas?estacion=Madrid"><code>GET /api/trenes/salidas?estacion=Madrid</code></a>:
+                    pantalla de salidas de una estación (solo las columnas que se muestran)</li>
             </ul>
         </section>
     </main>

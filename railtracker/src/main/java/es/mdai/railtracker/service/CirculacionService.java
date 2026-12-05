@@ -1,5 +1,6 @@
 package es.mdai.railtracker.service;
 
+import es.mdai.railtracker.dto.SalidaPanel;
 import es.mdai.railtracker.model.EstadoTren;
 import es.mdai.railtracker.model.Tren;
 import es.mdai.railtracker.repository.TrenRepository;
@@ -8,9 +9,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.text.Normalizer;
-import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -47,9 +48,7 @@ public class CirculacionService {
         if (estado == null) {
             return trenRepository.findAll();
         }
-        return trenRepository.findAll().stream()
-                .filter(tren -> tren.getEstado() == estado)
-                .toList();
+        return trenRepository.findByEstado(estado);
     }
 
     public Optional<Tren> buscarPorId(Long id) {
@@ -57,25 +56,42 @@ public class CirculacionService {
     }
 
     /**
-     * Trenes que salen de una estación o llegan a ella: el equivalente al panel
-     * de salidas y llegadas. Se ignoran mayúsculas y tildes para que "caceres"
-     * encuentre "Cáceres", que es como escribe la gente en un buscador.
+     * Trenes que salen de una estación o llegan a ella, por hora de salida: el
+     * equivalente al panel de salidas y llegadas. No distingue mayúsculas,
+     * pero sí tildes: el filtro lo hace la base de datos con LIKE, y H2 no
+     * tiene una función estándar para quitarlas.
      */
     public List<Tren> buscarPorEstacion(String estacion) {
-        String buscado = normalizar(estacion);
-        return trenRepository.findAll().stream()
-                .filter(tren -> normalizar(tren.getOrigen()).contains(buscado)
-                        || normalizar(tren.getDestino()).contains(buscado))
-                .sorted(Comparator.comparing(Tren::getHoraSalida))
-                .toList();
+        return trenRepository.findByOrigenContainingIgnoreCaseOrDestinoContainingIgnoreCaseOrderByHoraSalidaAsc(
+                estacion, estacion);
     }
 
     /** Trenes con al menos {@code minutos} de retraso, del más retrasado al menos. */
     public List<Tren> buscarRetrasados(int minutos) {
-        return trenRepository.findAll().stream()
-                .filter(tren -> tren.getRetrasoMinutos() >= minutos)
-                .sorted(Comparator.comparingInt(Tren::getRetrasoMinutos).reversed())
-                .toList();
+        return trenRepository.findByRetrasoMinutosGreaterThanEqualOrderByRetrasoMinutosDesc(minutos);
+    }
+
+    /** Trenes cuyo retraso es al menos {@code porcentaje} % de la duración del trayecto. */
+    public List<Tren> buscarConRetrasoRelativo(int porcentaje) {
+        return trenRepository.buscarConRetrasoRelativo(porcentaje);
+    }
+
+    /** Pantalla de salidas de una estación (solo las columnas que se muestran). */
+    public List<SalidaPanel> panelSalidas(String estacion) {
+        return trenRepository.buscarSalidasDesde(estacion);
+    }
+
+    /**
+     * Número de trenes en cada estado, para la barra de filtros. Un COUNT por
+     * estado: son cuatro consultas pequeñas en lugar de traer todos los trenes
+     * para contarlos en Java.
+     */
+    public Map<EstadoTren, Long> contarPorEstado() {
+        Map<EstadoTren, Long> conteos = new EnumMap<>(EstadoTren.class);
+        for (EstadoTren estado : EstadoTren.values()) {
+            conteos.put(estado, trenRepository.countByEstado(estado));
+        }
+        return conteos;
     }
 
     public long contarTrenes() {
@@ -146,12 +162,5 @@ public class CirculacionService {
             }
         }
         return cambiados;
-    }
-
-    /** Quita tildes y pasa a minúsculas para comparar textos como lo haría una persona. */
-    private static String normalizar(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase();
     }
 }

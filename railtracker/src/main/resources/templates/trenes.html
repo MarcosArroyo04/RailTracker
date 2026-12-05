@@ -28,7 +28,8 @@
         <nav class="filtros">
             <a th:href="@{/trenes}" href="#" th:classappend="${estado == null} ? 'activo'">Todos</a>
             <a th:each="e : ${estados}" th:href="@{/trenes(estado=${e})}" href="#"
-                th:classappend="${e == estado} ? 'activo'" th:text="${e.etiqueta}">Retraso leve</a>
+                th:classappend="${e == estado} ? 'activo'"
+                th:text="${e.etiqueta} + ' (' + ${conteos.get(e)} + ')'">Retraso leve (2)</a>
         </nav>
 
         <p class="leyenda">

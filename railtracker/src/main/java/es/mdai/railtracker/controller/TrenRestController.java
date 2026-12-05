@@ -1,5 +1,6 @@
 package es.mdai.railtracker.controller;
 
+import es.mdai.railtracker.dto.SalidaPanel;
 import es.mdai.railtracker.model.EstadoTren;
 import es.mdai.railtracker.model.Tren;
 import es.mdai.railtracker.service.CirculacionService;
@@ -66,5 +67,21 @@ public class TrenRestController {
     @GetMapping("/retrasados")
     public List<Tren> retrasados(@RequestParam(defaultValue = "10") int minutos) {
         return circulacionService.buscarRetrasados(minutos);
+    }
+
+    /**
+     * GET /api/trenes/retraso-relativo → trenes cuyo retraso es al menos el 10 %
+     * de la duración del trayecto
+     * GET /api/trenes/retraso-relativo?porcentaje=20 → al menos el 20 %
+     */
+    @GetMapping("/retraso-relativo")
+    public List<Tren> retrasoRelativo(@RequestParam(defaultValue = "10") int porcentaje) {
+        return circulacionService.buscarConRetrasoRelativo(porcentaje);
+    }
+
+    /** GET /api/trenes/salidas?estacion=Madrid → pantalla de salidas de una estación. */
+    @GetMapping("/salidas")
+    public List<SalidaPanel> salidas(@RequestParam String estacion) {
+        return circulacionService.panelSalidas(estacion);
     }
 }

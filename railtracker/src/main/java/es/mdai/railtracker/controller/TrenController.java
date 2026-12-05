@@ -45,6 +45,7 @@ public class TrenController {
     public String listado(@RequestParam(required = false) EstadoTren estado, Model model) {
         anadirCabecera(model);
         model.addAttribute("estados", EstadoTren.values());
+        model.addAttribute("conteos", circulacionService.contarPorEstado());
         model.addAttribute("estado", estado);
         model.addAttribute("trenes", circulacionService.listar(estado));
         model.addAttribute("margenPuntualidad", circulacionService.getMargenPuntualidad());
