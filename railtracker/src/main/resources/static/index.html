@@ -74,6 +74,20 @@
                     pantalla de salidas de una estación (solo las columnas que se muestran)</li>
             </ul>
         </section>
+
+        <section>
+            <h2>Incidencias (operación transaccional)</h2>
+            <p><code>POST /api/trenes/incidencia?estacion=…&amp;minutos=…</code>: todos los trenes que salen o
+                llegan a la estación acumulan ese retraso. Si alguno superase los 90 min, no se aplica a ninguno
+                (409). Al ser un POST, se lanza con un formulario:</p>
+            <form class="formulario" action="/api/trenes/incidencia" method="post">
+                <label>Estación <input type="text" name="estacion" value="Badajoz" required></label>
+                <label>Minutos <input type="number" name="minutos" value="20" min="1" required></label>
+                <button type="submit">Registrar incidencia</button>
+            </form>
+            <p>Prueba con <code>Sevilla</code> y <code>60</code> minutos: el MD 17602 pasaría de 90 min, así que
+                la incidencia se deshace entera y el AVE 03063, que también va a Sevilla, no cambia.</p>
+        </section>
     </main>
 </body>
 

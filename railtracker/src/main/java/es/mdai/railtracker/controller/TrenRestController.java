@@ -1,10 +1,12 @@
 package es.mdai.railtracker.controller;
 
+import es.mdai.railtracker.dto.IncidenciaAplicada;
 import es.mdai.railtracker.dto.SalidaPanel;
 import es.mdai.railtracker.dto.TrenDto;
 import es.mdai.railtracker.model.EstadoTren;
 import es.mdai.railtracker.model.Tren;
 import es.mdai.railtracker.service.CirculacionService;
+import es.mdai.railtracker.service.RetrasoExcesivoException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -12,6 +14,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -108,6 +111,26 @@ public class TrenRestController {
     @GetMapping("/salidas")
     public List<SalidaPanel> salidas(@RequestParam String estacion) {
         return circulacionService.panelSalidas(estacion);
+    }
+
+    /**
+     * POST /api/trenes/incidencia?estacion=Badajoz&minutos=20 → todos los trenes
+     * que salen o llegan a esa estación acumulan 20 min más de retraso.
+     * 200 con el número de trenes modificados; 409 si alguno superaría el
+     * retraso máximo, y entonces no se modifica ninguno.
+     */
+    @PostMapping("/incidencia")
+    public IncidenciaAplicada incidencia(@RequestParam String estacion, @RequestParam int minutos) {
+        if (minutos <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Los minutos de retraso deben ser positivos");
+        }
+        try {
+            int modificados = circulacionService.aplicarIncidencia(estacion, minutos);
+            return new IncidenciaAplicada(estacion, minutos, modificados);
+        } catch (RetrasoExcesivoException e) {
+            // La regla de negocio se ha incumplido: el servicio ya ha deshecho la transacción.
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+        }
     }
 
     private static void validarOrden(Sort sort) {

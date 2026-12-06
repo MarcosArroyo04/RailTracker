@@ -25,8 +25,17 @@ import java.util.Optional;
  * {@link TrenRepository}; el servicio no guarda ningún estado propio. Los
  * controladores siguen hablando solo con esta clase, así que no han tenido que
  * cambiar al pasar de la lista en memoria a JPA.
+ *
+ * <p>
+ * Transacciones: por defecto todos los métodos son de solo lectura
+ * ({@code readOnly = true} en la clase), así que Hibernate no revisa cambios
+ * ni hace flush al terminar. Los que escriben lo declaran con
+ * {@code @Transactional}, que sustituye al de la clase. Se llaman siempre
+ * desde otro bean (controladores, carga inicial): una llamada interna con
+ * {@code this} no pasaría por el proxy de Spring y no abriría la transacción.
  */
 @Service
+@Transactional(readOnly = true)
 public class CirculacionService {
     private static final Logger log = LoggerFactory.getLogger(CirculacionService.class);
 
@@ -36,13 +45,20 @@ public class CirculacionService {
     private final int margenPuntualidad;
     /** A partir de este retraso (min) el retraso pasa a ser grave. */
     private final int umbralRetrasoGrave;
+    /**
+     * Retraso máximo (min) que admite una incidencia: por encima, el tren no
+     * se retrasa sino que se cancela o se sustituye, y eso es otra operación.
+     */
+    private final int retrasoMaximo;
 
     public CirculacionService(TrenRepository trenRepository,
             @Value("${railtracker.retraso.margen-puntualidad:5}") int margenPuntualidad,
-            @Value("${railtracker.retraso.umbral-grave:15}") int umbralRetrasoGrave) {
+            @Value("${railtracker.retraso.umbral-grave:15}") int umbralRetrasoGrave,
+            @Value("${railtracker.retraso.maximo:90}") int retrasoMaximo) {
         this.trenRepository = trenRepository;
         this.margenPuntualidad = margenPuntualidad;
         this.umbralRetrasoGrave = umbralRetrasoGrave;
+        this.retrasoMaximo = retrasoMaximo;
     }
 
     /**
@@ -149,6 +165,7 @@ public class CirculacionService {
      * crear uno nuevo. El estado depende de los umbrales configurados, no de lo
      * que diga el formulario.
      */
+    @Transactional
     public Tren anadir(Tren tren) {
         tren.setId(null);
         tren.setEstado(clasificar(tren));
@@ -181,5 +198,42 @@ public class CirculacionService {
             }
         }
         return cambiados;
+    }
+
+    /**
+     * Registra una incidencia en una estación (una avería, obras, un
+     * temporal...): todos los trenes que salen de ella o llegan a ella acumulan
+     * {@code minutos} más de retraso y se reclasifican.
+     *
+     * <p>
+     * Es una operación «todo o nada»: si algún tren superase el retraso máximo
+     * configurado, ese tren no debería retrasarse sino cancelarse, así que la
+     * incidencia no se aplica a ninguno. Se lanza
+     * {@link RetrasoExcesivoException} (no comprobada) y Spring deshace la
+     * transacción completa, incluidos los trenes que ya se habían modificado
+     * en este mismo bucle. Sin la transacción, los primeros trenes quedarían
+     * retrasados y los demás no, y el panel mostraría una incidencia a medias.
+     *
+     * <p>
+     * No hay ningún {@code save}: los trenes leídos dentro de la transacción
+     * están gestionados, y al confirmar Hibernate lanza un UPDATE por cada uno
+     * que haya cambiado (dirty checking).
+     *
+     * @return número de trenes modificados
+     * @throws RetrasoExcesivoException si algún tren superaría el retraso máximo
+     */
+    @Transactional
+    public int aplicarIncidencia(String estacion, int minutos) {
+        List<Tren> afectados = trenRepository
+                .findByOrigenContainingIgnoreCaseOrDestinoContainingIgnoreCaseOrderByHoraSalidaAsc(estacion, estacion);
+        for (Tren tren : afectados) {
+            tren.setRetrasoMinutos(tren.getRetrasoMinutos() + minutos);
+            tren.setEstado(clasificar(tren));
+            if (tren.getRetrasoMinutos() > retrasoMaximo) {
+                throw new RetrasoExcesivoException(tren, retrasoMaximo);
+            }
+        }
+        log.info("Incidencia en '{}': {} trenes acumulan {} min más de retraso", estacion, afectados.size(), minutos);
+        return afectados.size();
     }
 }
