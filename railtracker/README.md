@@ -17,7 +17,7 @@ Relación: muchos `trenes` -> un `operador`; la FK `operador_id` está en la tab
 El estado sigue un código de colores: `PUNTUAL`, `RETRASO_LEVE`, `RETRASO_GRAVE` y `DETENIDO`. Los umbrales entre puntual, leve y grave son configurables.
 
 ## Vídeo de presentación
-`<enlace al vídeo narrado>`
+https://drive.google.com/file/d/1sPTjSulxmmg9rDp-WtCSivZgu55D36Sc/view?usp=sharing
 
 ## Cómo arrancar
 Requisitos: JDK 21.
